@@ -8,6 +8,8 @@ grafik üretir ve kullanıcı gereksinimlerine göre en uygun servis modelini ö
 """
 
 from pathlib import Path
+import argparse
+import json
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -195,3 +197,159 @@ def servis_modeli_oner(
             "istenmediği için PaaS (Platform as a Service) en verimli seçimdir."
         ),
     }
+
+
+def senaryolari_test_et() -> pd.DataFrame:
+    """
+    3 gerçek hayat senaryosunu (okul web sitesi, mobil oyun, muhasebe programı)
+    karar fonksiyonu ile test eder ve sonuçları DataFrame olarak döndürür.
+    """
+    senaryolar = [
+        {
+            "Senaryo": "Okul Web Sitesi",
+            "Aciklama": "Özel duyuru ve ders programı sitesi geliştirilecek; sunucu bakımı istenmiyor.",
+            "Hazir_Uygulama_Yeterli": False,
+            "Sunucu_Yonetmek_Ister_Mi": False,
+            "Olay_Tabanli_Mi": False,
+            "Sanal_Masaustu_Gerekli_Mi": False,
+        },
+        {
+            "Senaryo": "Mobil Oyun (Çok Oyunculu Backend)",
+            "Aciklama": "Özel işletim sistemi ve ağ ayarları gerektiren yüksek performanslı oyun sunucusu.",
+            "Hazir_Uygulama_Yeterli": False,
+            "Sunucu_Yonetmek_Ister_Mi": True,
+            "Olay_Tabanli_Mi": False,
+            "Sanal_Masaustu_Gerekli_Mi": False,
+        },
+        {
+            "Senaryo": "Muhasebe Programı (KOBİ)",
+            "Aciklama": "Fatura ve gelir-gider takibi için hazır bulut yazılımı doğrudan kullanılacak.",
+            "Hazir_Uygulama_Yeterli": True,
+            "Sunucu_Yonetmek_Ister_Mi": False,
+            "Olay_Tabanli_Mi": False,
+            "Sanal_Masaustu_Gerekli_Mi": False,
+        },
+    ]
+
+    satirlar = []
+    for s in senaryolar:
+        sonuc = servis_modeli_oner(
+            hazir_uygulama_yeterli=s["Hazir_Uygulama_Yeterli"],
+            sunucu_yonetmek_ister_mi=s["Sunucu_Yonetmek_Ister_Mi"],
+            olay_tabanli_mi=s["Olay_Tabanli_Mi"],
+            sanal_masaustu_gerekli_mi=s["Sanal_Masaustu_Gerekli_Mi"],
+        )
+        satirlar.append(
+            {
+                "Senaryo": s["Senaryo"],
+                "Hazir_Uygulama": "Evet" if s["Hazir_Uygulama_Yeterli"] else "Hayır",
+                "Sunucu_Yonetimi": "Evet" if s["Sunucu_Yonetmek_Ister_Mi"] else "Hayır",
+                "Onerilen_Model": sonuc["onerilen_model"],
+                "Gerekce": sonuc["gerekce"],
+            }
+        )
+
+    return pd.DataFrame(satirlar)
+
+
+def ciktilari_kaydet(
+    ozet_df: pd.DataFrame,
+    senaryo_df: pd.DataFrame,
+    cikti_dizini: Path = CIKTI_DIZINI,
+) -> dict:
+    """Analiz ve senaryo sonuçlarını CSV, JSON, Markdown ve PNG olarak kaydeder."""
+    cikti_dizini.mkdir(parents=True, exist_ok=True)
+
+    ozet_csv = cikti_dizini / "musteri_katman_ozeti.csv"
+    grafik_png = cikti_dizini / "musteri_katman_grafigi.png"
+    senaryo_csv = cikti_dizini / "senaryo_sonuclari.csv"
+    senaryo_json = cikti_dizini / "senaryo_sonuclari.json"
+    senaryo_md = cikti_dizini / "senaryo_sonuclari.md"
+
+    ozet_df.to_csv(ozet_csv, index=False, encoding="utf-8-sig")
+    katman_grafigi_ciz(ozet_df, grafik_png)
+    senaryo_df.to_csv(senaryo_csv, index=False, encoding="utf-8-sig")
+
+    with open(senaryo_json, "w", encoding="utf-8") as f:
+        json.dump(
+            senaryo_df.to_dict(orient="records"),
+            f,
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    md_satirlari = [
+        "# 3 Gerçek Senaryo Test Sonuçları\n",
+        "| Senaryo | Hazır Uygulama Yeterli mi? | Sunucu Yönetmek İster mi? | Önerilen Model | Gerekçe |",
+        "|---|---|---|---|---|",
+    ]
+    for _, row in senaryo_df.iterrows():
+        md_satirlari.append(
+            f"| {row['Senaryo']} | {row['Hazir_Uygulama']} | {row['Sunucu_Yonetimi']} "
+            f"| **{row['Onerilen_Model']}** | {row['Gerekce']} |"
+        )
+    senaryo_md.write_text("\n".join(md_satirlari) + "\n", encoding="utf-8")
+
+    return {
+        "ozet_csv": ozet_csv,
+        "grafik_png": grafik_png,
+        "senaryo_csv": senaryo_csv,
+        "senaryo_json": senaryo_json,
+        "senaryo_md": senaryo_md,
+    }
+
+
+def interaktif_soru_sor() -> None:
+    """Kullanıcıdan komut satırında evet/hayır cevapları alarak servis modeli önerir."""
+    print("\n--- İnteraktif Bulut Servis Modeli Karar Aracı ---")
+
+    def evet_mi(soru: str) -> bool:
+        cevap = input(f"{soru} (e/h): ").strip().lower()
+        return cevap in ("e", "evet", "y", "yes")
+
+    sanal_masaustu = evet_mi("Kullanıcılara uzaktan sanal masaüstü ortamı mı gerekiyor?")
+    hazir_uygulama = evet_mi("Hazır bir bulut uygulaması ihtiyacınızı karşılıyor mu?")
+    sunucu_yonetimi = evet_mi("İşletim sistemi ve sunucuyu kendiniz yönetmek ister misiniz?")
+    olay_tabanli = evet_mi("Sadece olay tetiklendiğinde çalışan kısa fonksiyonlar mı yazacaksınız?")
+
+    sonuc = servis_modeli_oner(
+        hazir_uygulama_yeterli=hazir_uygulama,
+        sunucu_yonetmek_ister_mi=sunucu_yonetimi,
+        olay_tabanli_mi=olay_tabanli,
+        sanal_masaustu_gerekli_mi=sanal_masaustu,
+    )
+    print(f"\nÖnerilen Model: {sonuc['onerilen_model']}")
+    print(f"Gerekçe: {sonuc['gerekce']}\n")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Bulut Servis Modeli Karar Aracı")
+    parser.add_argument(
+        "--interaktif",
+        action="store_true",
+        help="Komut satırından soru-cevap modunu başlatır.",
+    )
+    args = parser.parse_args()
+
+    matris_df = matrisi_oku()
+    ozet_df = musteri_katmanlarini_hesapla(matris_df)
+    senaryo_df = senaryolari_test_et()
+    dosyalar = ciktilari_kaydet(ozet_df, senaryo_df)
+
+    print("=== Müşteri Sorumluluk Özeti ===")
+    print(ozet_df[["Model", "Musteri_Katman_Sayisi", "Paylasimli_Katman_Sayisi", "Musteri_Yonetilenler"]].to_string(index=False))
+
+    print("\n=== 3 Gerçek Senaryo Test Sonuçları ===")
+    print(senaryo_df[["Senaryo", "Hazir_Uygulama", "Sunucu_Yonetimi", "Onerilen_Model"]].to_string(index=False))
+
+    print("\n=== Üretilen Çıktı Dosyaları ===")
+    for anahtar, yol in dosyalar.items():
+        print(f"- {anahtar}: {yol.name}")
+
+    if args.interaktif:
+        interaktif_soru_sor()
+
+
+if __name__ == "__main__":
+    main()
+

@@ -1,0 +1,23 @@
+[
+  {
+    "Senaryo": "Okul Web Sitesi",
+    "Hazir_Uygulama": "Hayır",
+    "Sunucu_Yonetimi": "Hayır",
+    "Onerilen_Model": "PaaS",
+    "Gerekce": "Özel uygulama geliştirilecek ancak sunucu ve işletim sistemi yönetimi istenmediği için PaaS (Platform as a Service) en verimli seçimdir."
+  },
+  {
+    "Senaryo": "Mobil Oyun (Çok Oyunculu Backend)",
+    "Hazir_Uygulama": "Hayır",
+    "Sunucu_Yonetimi": "Evet",
+    "Onerilen_Model": "IaaS",
+    "Gerekce": "İşletim sistemi, özel ağ veya sunucu düzeyinde tam kontrol gerektiği için IaaS (Infrastructure as a Service) önerilir."
+  },
+  {
+    "Senaryo": "Muhasebe Programı (KOBİ)",
+    "Hazir_Uygulama": "Evet",
+    "Sunucu_Yonetimi": "Hayır",
+    "Onerilen_Model": "SaaS",
+    "Gerekce": "Hazır bir yazılım ihtiyacı doğrudan karşıladığı için kurulum ve bakım yükü olmayan SaaS (Software as a Service) tercih edilmelidir."
+  }
+]
