@@ -1,0 +1,16 @@
+flowchart TD
+    A["Başla"] --> B["CSV Matrisini Oku\n(data/servis_modelleri_matrisi.csv)"]
+    B --> C["Müşteri & Paylaşımlı Katman\nSayılarını Hesapla (pandas)"]
+    C --> D["Yığılmış Çubuk Grafik Çiz\n(outputs/musteri_katman_grafigi.png)"]
+    D --> E{"Sanal Masaüstü\nGerekli mi?"}
+    E -- "Evet" --> M1["Öneri: DaaS"]
+    E -- "Hayır" --> F{"Hazır Uygulama\nYeterli mi?"}
+    F -- "Evet" --> M2["Öneri: SaaS"]
+    F -- "Hayır" --> G{"Sunucu / OS\nYönetmek İster mi?"}
+    G -- "Evet" --> M3["Öneri: IaaS"]
+    G -- "Hayır" --> H{"Olay Tabanlı\nFonksiyon mu?"}
+    H -- "Evet" --> M4["Öneri: FaaS"]
+    H -- "Hayır" --> M5["Öneri: PaaS"]
+    M1 & M2 & M3 & M4 & M5 --> I["3 Gerçek Senaryoyu Test Et\n(Okul Sitesi, Mobil Oyun, Muhasebe)"]
+    I --> J["Çıktıları Kaydet (outputs/)\nCSV, JSON, MD, PNG"]
+    J --> K["Bitiş"]
